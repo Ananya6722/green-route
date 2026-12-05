@@ -1,0 +1,19 @@
+{
+  "name": "green-route-proxy",
+  "version": "1.0.0",
+  "description": "Zero-code reverse proxy that shrinks JSON API responses via structural pruning and Brotli/gzip compression.",
+  "main": "src/server.js",
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "test": "node --test test/prune.test.js",
+    "fake-upstream": "node dev/fake-upstream.js"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "express": "^4.19.2"
+  }
+}
