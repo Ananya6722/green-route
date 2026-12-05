@@ -24,7 +24,15 @@ function PlaceholderCard({ title, subtitle, badge }) {
   );
 }
 
-function MainContent({ activeSection }) {
+function MainContent({
+  activeSection,
+  metrics = null,
+  proxyConnected = false,
+  optimizedResult = null,
+  rawResult = null,
+  onFetchOptimized,
+  onFetchRaw,
+}) {
   if (activeSection === 'analytics') {
     return (
       <div className="space-y-6">
@@ -137,13 +145,19 @@ function MainContent({ activeSection }) {
         <span>Overview Workspace</span>
       </div>
 
-      {/* Four KPI Cards (awaiting real backend data) */}
-      <KpiCards metrics={null} />
+      {/* Four KPI Cards */}
+      <KpiCards metrics={metrics} />
 
       {/* Demo Controls & Summary Slot */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div className="lg:col-span-1">
-          <DemoControlPanel isBackendConnected={false} />
+          <DemoControlPanel
+            isBackendConnected={proxyConnected}
+            optimizedResult={optimizedResult}
+            rawResult={rawResult}
+            onFetchOptimized={onFetchOptimized}
+            onFetchRaw={onFetchRaw}
+          />
         </div>
         <div className="lg:col-span-2">
           <PlaceholderCard

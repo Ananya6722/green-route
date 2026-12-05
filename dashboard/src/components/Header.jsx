@@ -1,11 +1,20 @@
 import { Menu } from 'lucide-react';
 
-const SERVICE_INDICATORS = [
-  { id: 'proxy', label: 'Proxy :3000', status: 'Disconnected' },
-  { id: 'telemetry', label: 'Telemetry :3001', status: 'Telemetry disconnected' },
-];
-
-function Header({ title, description, onOpenMenu }) {
+function Header({ title, description, onOpenMenu, proxyConnected = false }) {
+  const serviceIndicators = [
+    {
+      id: 'proxy',
+      label: 'Proxy :3000',
+      status: proxyConnected ? 'Connected' : 'Disconnected',
+      connected: proxyConnected,
+    },
+    {
+      id: 'telemetry',
+      label: 'Telemetry :3001',
+      status: 'Telemetry disconnected',
+      connected: false,
+    },
+  ];
   return (
     <header className="sticky top-0 z-20 bg-white/95 backdrop-blur border-b border-slate-200/80">
       <div className="px-4 sm:px-6 lg:px-8 py-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -25,16 +34,17 @@ function Header({ title, description, onOpenMenu }) {
           </div>
         </div>
 
-        {/* Service status indicator placeholders (live checks added in a later milestone) */}
+        {/* Service status indicators */}
         <div className="flex flex-wrap items-center gap-2">
-          {SERVICE_INDICATORS.map((service) => (
+          {serviceIndicators.map((service) => (
             <div
               key={service.id}
               className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-gr-bg border border-slate-200 text-xs font-medium text-slate-700"
-              title="Backend integration will connect this status indicator in a later milestone"
             >
               <span
-                className="w-2 h-2 rounded-full bg-gr-removed"
+                className={`w-2 h-2 rounded-full ${
+                  service.connected ? 'bg-gr-kept' : 'bg-gr-removed'
+                }`}
                 aria-hidden="true"
               />
               <span className="text-gr-header font-semibold">{service.label}</span>

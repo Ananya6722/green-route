@@ -13,28 +13,32 @@ function KpiCards({ metrics = null }) {
         <KpiCard
           title="Payload Size"
           icon={HardDrive}
-          value={payload?.optimized ?? null}
-          unit="KB / MB"
+          value={payload?.value ?? null}
+          unit={payload?.unit ?? 'KB / MB'}
           accentColorClass="bg-gr-accent/12 text-gr-accent"
           subMetrics={[
             {
               label: 'Original',
-              value: payload?.original ? `${payload.original}` : '— KB',
+              value: payload?.original ?? '— KB',
               valueClass: 'text-gr-removed',
             },
             {
               label: 'Optimized',
-              value: payload?.optimized ? `${payload.optimized}` : '— KB',
+              value: payload?.optimized ?? '— KB',
               valueClass: 'text-gr-kept',
             },
           ]}
-          helperText="Awaiting live proxy measurement"
+          helperText={
+            payload?.optimized
+              ? 'Measured from X-GreenRoute-Bytes headers'
+              : 'Awaiting live proxy measurement'
+          }
         />
 
         <KpiCard
           title="Load Time"
           icon={Timer}
-          value={loadTime?.optimized ?? null}
+          value={loadTime?.primary ?? null}
           unit="ms"
           accentColorClass="bg-gr-highlight/20 text-gr-header"
           subMetrics={[

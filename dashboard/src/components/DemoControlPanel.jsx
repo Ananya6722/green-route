@@ -8,8 +8,12 @@ import {
   WifiOff,
 } from 'lucide-react';
 
+import { formatBytes } from '../utils/proxyApi.js';
+
 function DemoControlPanel({
   isBackendConnected = false,
+  optimizedResult = null,
+  rawResult = null,
   onFetchOptimized,
   onFetchRaw,
 }) {
@@ -32,11 +36,9 @@ function DemoControlPanel({
 
     const handler = mode === 'optimized' ? onFetchOptimized : onFetchRaw;
 
-    if (!isBackendConnected || typeof handler !== 'function') {
+    if (typeof handler !== 'function') {
       setRequestState('error');
-      setStatusMessage(
-        'Backend proxy (:3000) is not connected yet. Live request integration will be enabled in a later milestone.'
-      );
+      setStatusMessage('Proxy request handler is not configured.');
       return;
     }
 
@@ -85,20 +87,19 @@ function DemoControlPanel({
               }`}
               aria-hidden="true"
             />
-            {isBackendConnected ? 'Proxy Ready' : 'Not Connected'}
+            {isBackendConnected ? 'Proxy Connected' : 'Not Connected'}
           </span>
         </div>
 
-        {/* Clear notice when backend services are not connected */}
+        {/* Clear notice when backend proxy is not reachable */}
         {!isBackendConnected && (
           <div className="mt-4 flex items-start gap-2.5 rounded-xl bg-gr-bg border border-gr-secondary/25 px-3.5 py-3 text-xs text-gr-header">
             <WifiOff className="w-4 h-4 text-gr-secondary shrink-0 mt-0.5" />
             <div>
-              <p className="font-semibold">Backend services are not connected yet</p>
+              <p className="font-semibold">Green-Route proxy (:3000) not detected</p>
               <p className="mt-0.5 text-slate-600">
-                Proxy (<code className="font-mono">:3000</code>) and Telemetry (
-                <code className="font-mono">:3001</code>) connections will be wired in the
-                backend integration milestone. No simulated metrics are shown.
+                Start the proxy on <code className="font-mono">http://localhost:3000</code> and
+                click either button below to run a live request.
               </p>
             </div>
           </div>
@@ -167,15 +168,39 @@ function DemoControlPanel({
         )}
       </div>
 
-      {/* Empty comparison placeholder footer (no fake numbers) */}
+      {/* Actual comparison summary footer */}
       <div className="pt-3 border-t border-slate-100 grid grid-cols-2 gap-3 text-xs">
         <div className="rounded-xl bg-gr-bg/70 px-3 py-2.5">
           <p className="font-semibold text-gr-kept">Green-Route (ON)</p>
-          <p className="mt-0.5 text-slate-500">Size: — KB • Time: — ms</p>
+          <p className="mt-0.5 text-slate-600">
+            {optimizedResult
+              ? `Size: ${formatBytes(optimizedResult.optimizedBytes)} • Time: ${optimizedResult.clientDurationMs} ms`
+              : 'Size: — KB • Time: — ms'}
+          </p>
+          {optimizedResult && (
+            <p className="mt-1 text-[11px] text-slate-500">
+              Mode: {optimizedResult.mode}
+              {optimizedResult.proxyDurationMs !== null &&
+                ` • Proxy: ${optimizedResult.proxyDurationMs} ms`}
+              {optimizedResult.pruneMs !== null &&
+                ` • Prune: ${optimizedResult.pruneMs} ms`}
+            </p>
+          )}
         </div>
         <div className="rounded-xl bg-slate-50 px-3 py-2.5">
           <p className="font-semibold text-slate-700">Raw (?gr=off)</p>
-          <p className="mt-0.5 text-slate-500">Size: — KB • Time: — ms</p>
+          <p className="mt-0.5 text-slate-600">
+            {rawResult
+              ? `Size: ${formatBytes(rawResult.originalBytes)} • Time: ${rawResult.clientDurationMs} ms`
+              : 'Size: — KB • Time: — ms'}
+          </p>
+          {rawResult && (
+            <p className="mt-1 text-[11px] text-slate-500">
+              Mode: {rawResult.mode}
+              {rawResult.proxyDurationMs !== null &&
+                ` • Proxy: ${rawResult.proxyDurationMs} ms`}
+            </p>
+          )}
         </div>
       </div>
     </section>
