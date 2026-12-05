@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MediaOptimizer — Adaptive Transcoding & Edge Cache</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --border: #334155;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-hover: #0ea5e9;
+      --green: #22c55e;
+      --amber: #f59e0b;
+      --red: #ef4444;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding: 24px;
+    }
+    .container {
+      max-width: 980px;
+      margin: 0 auto;
+      display: grid;
+      gap: 20px;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 16px;
+    }
+    header h1 { margin: 0; font-size: 1.45rem; }
+    header p { margin: 4px 0 0; color: var(--muted); font-size: 0.92rem; }
+    .links a {
+      color: var(--accent);
+      text-decoration: none;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      padding: 8px 14px;
+      border-radius: 8px;
+      background: var(--card);
+    }
+    .links a:hover { border-color: var(--accent); }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+    }
+    .controls {
+      display: grid;
+      grid-template-columns: 1fr auto auto;
+      gap: 14px;
+      align-items: end;
+    }
+    @media (max-width: 720px) {
+      .controls { grid-template-columns: 1fr; }
+    }
+    label {
+      display: block;
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-bottom: 6px;
+      font-weight: 600;
+    }
+    input[type="file"], select {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 0.95rem;
+    }
+    button {
+      padding: 11px 18px;
+      border: none;
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 0.95rem;
+      cursor: pointer;
+      background: var(--accent);
+      color: #082f49;
+    }
+    button:hover { background: var(--accent-hover); }
+    button.secondary {
+      background: transparent;
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    button.secondary:hover { border-color: var(--accent); }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    .status {
+      margin-top: 12px;
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+    .status.error { color: var(--red); }
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 12px;
+    }
+    .metric {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+    }
+    .metric .label { font-size: 0.78rem; color: var(--muted); text-transform: uppercase; }
+    .metric .value { font-size: 1.25rem; font-weight: 700; margin-top: 4px; }
+    .badge {
+      display: inline-block;
+      padding: 2px 10px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 700;
+    }
+    .badge.hit { background: rgba(34, 197, 94, 0.18); color: var(--green); }
+    .badge.miss { background: rgba(245, 158, 11, 0.18); color: var(--amber); }
+    .preview-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+    @media (max-width: 720px) {
+      .preview-grid { grid-template-columns: 1fr; }
+    }
+    .preview-box {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      text-align: center;
+    }
+    .preview-box h3 { margin: 0 0 10px; font-size: 0.95rem; color: var(--muted); }
+    .preview-box img {
+      max-width: 100%;
+      max-height: 320px;
+      border-radius: 6px;
+      object-fit: contain;
+    }
+    .cache-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+    .cache-stats-text { font-size: 0.9rem; color: var(--muted); }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>MediaOptimizer</h1>
+        <p>Adaptive PNG/JPEG &rarr; WebP Transcoding &amp; In-Memory LRU Edge Cache</p>
+      </div>
+      <div class="links">
+        <a href="/docs" target="_blank">Open Swagger UI (/docs)</a>
+      </div>
+    </header>
+
+    <section class="card">
+      <form id="optimizeForm">
+        <div class="controls">
+          <div>
+            <label for="imageFile">1. Select PNG or JPEG Image</label>
+            <input id="imageFile" type="file" accept="image/png,image/jpeg" required />
+          </div>
+          <div>
+            <label for="networkSpeed">2. Network-Speed Header</label>
+            <select id="networkSpeed">
+              <option value="2G">2G (Max 480px, Q=35)</option>
+              <option value="3G">3G (Max 800px, Q=60)</option>
+              <option value="4G" selected>4G (Max 1280px, Q=82)</option>
+            </select>
+          </div>
+          <div>
+            <button id="submitBtn" type="submit">Optimize Image</button>
+          </div>
+        </div>
+        <div id="statusMsg" class="status">
+          Tip: Submit the same image and Network-Speed twice to observe an LRU cache hit.
+        </div>
+      </form>
+    </section>
+
+    <section id="resultsSection" class="card hidden">
+      <div class="metrics">
+        <div class="metric">
+          <div class="label">Original Size</div>
+          <div id="origSize" class="value">-</div>
+        </div>
+        <div class="metric">
+          <div class="label">Optimized Size</div>
+          <div id="optSize" class="value">-</div>
+        </div>
+        <div class="metric">
+          <div class="label">Saved</div>
+          <div id="pctSaved" class="value">-</div>
+        </div>
+        <div class="metric">
+          <div class="label">Processing Time</div>
+          <div id="procTime" class="value">-</div>
+        </div>
+        <div class="metric">
+          <div class="label">Cache Hit</div>
+          <div id="cacheHit" class="value">-</div>
+        </div>
+        <div class="metric">
+          <div class="label">Output WebP</div>
+          <div id="outputInfo" class="value">-</div>
+        </div>
+      </div>
+
+      <div class="preview-grid" style="margin-top: 18px;">
+        <div class="preview-box">
+          <h3>Original Input</h3>
+          <img id="originalPreview" alt="Original preview" />
+        </div>
+        <div class="preview-box">
+          <h3>Optimized WebP Output</h3>
+          <img id="optimizedPreview" alt="Optimized WebP preview" />
+        </div>
+      </div>
+    </section>
+
+    <section class="card cache-bar">
+      <div id="cacheStats" class="cache-stats-text">
+        LRU Cache: loading stats...
+      </div>
+      <div style="display: flex; gap: 10px;">
+        <button id="refreshStatsBtn" type="button" class="secondary">Refresh Stats</button>
+        <button id="clearCacheBtn" type="button" class="secondary">Clear Cache</button>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const form = document.getElementById("optimizeForm");
+    const fileInput = document.getElementById("imageFile");
+    const networkSelect = document.getElementById("networkSpeed");
+    const submitBtn = document.getElementById("submitBtn");
+    const statusMsg = document.getElementById("statusMsg");
+    const resultsSection = document.getElementById("resultsSection");
+    const originalPreview = document.getElementById("originalPreview");
+    const optimizedPreview = document.getElementById("optimizedPreview");
+    const cacheStatsEl = document.getElementById("cacheStats");
+
+    let currentOrigUrl = null;
+    let currentOptUrl = null;
+
+    function formatBytes(bytes) {
+      const num = Number(bytes);
+      if (num < 1024) return `${num} B`;
+      return `${(num / 1024).toFixed(2)} KB (${num.toLocaleString()} B)`;
+    }
+
+    async function loadCacheStats() {
+      try {
+        const res = await fetch("/cache/stats");
+        const data = await res.json();
+        cacheStatsEl.textContent =
+          `LRU Cache: ${data.entries}/${data.capacity} entries | ` +
+          `Hits: ${data.hits} | Misses: ${data.misses} | Hit Rate: ${data.hit_rate_percent}%`;
+      } catch {
+        cacheStatsEl.textContent = "LRU Cache: unable to fetch stats.";
+      }
+    }
+
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const file = fileInput.files[0];
+      if (!file) return;
+
+      submitBtn.disabled = true;
+      statusMsg.className = "status";
+      statusMsg.textContent = `Optimizing for ${networkSelect.value}...`;
+
+      try {
+        const formData = new FormData();
+        formData.append("file", file);
+
+        const response = await fetch("/optimize", {
+          method: "POST",
+          headers: { "Network-Speed": networkSelect.value },
+          body: formData,
+        });
+
+        if (!response.ok) {
+          const err = await response.json().catch(() => ({ detail: response.statusText }));
+          throw new Error(err.detail || "Optimization failed.");
+        }
+
+        const blob = await response.blob();
+        if (currentOrigUrl) URL.revokeObjectURL(currentOrigUrl);
+        if (currentOptUrl) URL.revokeObjectURL(currentOptUrl);
+
+        currentOrigUrl = URL.createObjectURL(file);
+        currentOptUrl = URL.createObjectURL(blob);
+        originalPreview.src = currentOrigUrl;
+        optimizedPreview.src = currentOptUrl;
+
+        const origSize = response.headers.get("X-Original-Size");
+        const optSize = response.headers.get("X-Optimized-Size");
+        const pctSaved = response.headers.get("X-Percentage-Saved");
+        const procTime = response.headers.get("X-Processing-Time-Ms");
+        const cacheHit = response.headers.get("X-Cache-Hit") === "true";
+        const dims = response.headers.get("X-Output-Dimensions");
+        const quality = response.headers.get("X-WebP-Quality");
+
+        document.getElementById("origSize").textContent = formatBytes(origSize);
+        document.getElementById("optSize").textContent = formatBytes(optSize);
+        document.getElementById("pctSaved").textContent = `${pctSaved}%`;
+        document.getElementById("procTime").textContent = `${procTime} ms`;
+        document.getElementById("cacheHit").innerHTML = cacheHit
+          ? '<span class="badge hit">HIT</span>'
+          : '<span class="badge miss">MISS</span>';
+        document.getElementById("outputInfo").textContent = `${dims} (Q=${quality})`;
+
+        resultsSection.classList.remove("hidden");
+        statusMsg.textContent = "Optimization complete.";
+        await loadCacheStats();
+      } catch (err) {
+        statusMsg.className = "status error";
+        statusMsg.textContent = err.message;
+      } finally {
+        submitBtn.disabled = false;
+      }
+    });
+
+    document.getElementById("refreshStatsBtn").addEventListener("click", loadCacheStats);
+    document.getElementById("clearCacheBtn").addEventListener("click", async () => {
+      await fetch("/cache", { method: "DELETE" });
+      await loadCacheStats();
+      statusMsg.className = "status";
+      statusMsg.textContent = "In-memory LRU cache cleared.";
+    });
+
+    loadCacheStats();
+  </script>
+</body>
+</html>
