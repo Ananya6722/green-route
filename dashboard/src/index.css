@@ -1,0 +1,18 @@
+@import "tailwindcss";
+
+@theme {
+  --color-gr-bg: #F2F7F4;
+  --color-gr-header: #005F73;
+  --color-gr-secondary: #0A9396;
+  --color-gr-accent: #118AB2;
+  --color-gr-highlight: #48CAE4;
+  --color-gr-removed: #E63946;
+  --color-gr-kept: #2A9D8F;
+}
+
+body {
+  background-color: #F2F7F4;
+  color: #0F172A;
+  font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
